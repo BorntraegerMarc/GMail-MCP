@@ -246,7 +246,7 @@ dependencies = [
 name = "gmail-mcp"
 version = "0.0.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "oauth2",
  "proptest",
  "security-framework",
