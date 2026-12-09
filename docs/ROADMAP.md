@@ -1,6 +1,6 @@
 # Roadmap and resume guide
 
-Where the build stands and what to do next, written so that a fresh session can continue from the repository alone. Update it whenever a chunk lands. The story so far, with the lessons, is in [DEVELOPMENT-LOG.md](DEVELOPMENT-LOG.md); the reasons behind the design are in [decisions/](decisions/README.md). Last updated: 2026-11-25.
+Where the build stands and what to do next, written so that a fresh session can continue from the repository alone. Update it whenever a chunk lands. The story so far, with the lessons, is in [DEVELOPMENT-LOG.md](DEVELOPMENT-LOG.md); the reasons behind the design are in [decisions/](decisions/README.md). Last updated: 2026-12-09.
 
 ## Start here: "continue the work towards v1"
 
@@ -23,7 +23,7 @@ If the next step is the maintainer's (merge, sign-in, live test), say so and sto
 | 0, 0b | Scaffold, CI and security tooling, agent instructions, decision records | Merged: #1 (`b8923a0`), toolchain bump #2 (`42b0aae`) |
 | 1 | Policy core: the one scope, the egress guard, untrusted-content handling | Merged: #3 (`13eb58e`) |
 | 2 | Sign-in: `gmail-mcp auth`, the Keychain store, the scope refusal | Merged: #4 (`27dda25`); CI, Security and Scorecard on `main` all green (15 check runs) |
-| 3 | Gmail client, the four read tools, the MCP server | 3a Gmail core (chunk 1) is finished on branch `feat/gmail-core`, with no pull request yet; 3b MCP server (chunk 2) is not started |
+| 3 | Gmail client, the four read tools, the MCP server | 3a Gmail core (chunk 1) merged: #5 (`463f8cc`); 3b MCP server (chunk 2) is not started |
 | 4 | Full README, SETUP.md, AUDIT.md, first release | After the beta, see "After the beta: v1.0" |
 
 **Works today** (by tests; never yet against Google): `gmail-mcp auth [--credentials <client_secret.json>]` runs the sign-in and stores read-only credentials in the macOS Keychain. Other platforms fail closed and never fall back to a file.
@@ -122,6 +122,7 @@ Append one line per finished chunk: date, chunk, result, branch or commit, calls
 | 2026-11-25 | 0 (partly) | First CI run read; 5 CodeQL alerts in tests fixed with static assert messages | `feat/auth`, commit after `cd71baa` | about 25 | everything else passed on the first run, `macos-store` included; merge still the maintainer's |
 | 2026-11-25 | 0 | Done: PR #4 merged (`27dda25`); CI on `main` green | `main` | about 5 | read through the GitHub API; chunk 1 plan approved, branch `feat/gmail-core` |
 | 2026-11-25 | 1 | Gmail core finished: `gmail`, `session`, `tools` and 27 tests; fmt, clippy, rustdoc and all tests green locally; 8 of 8 deliberate breakages of the new guards were caught | `feat/gmail-core` | about 50 | no pull request yet, so CI has not run; `base64` `=0.22.1` added (already in the tree); the Implementation lines of ADRs 0004, 0005, 0006 and 0014 and the security-critical list moved into this chunk |
+| 2026-12-09 | 1 | Done: PR #5 merged on 2026-11-26 (squash `463f8cc`); its checks passed (14 passed, 1 skipped) | `main` | about 10 | read with `gh`; branch `feat/gmail-core` deleted |
 
 ## After the beta: v1.0
 
