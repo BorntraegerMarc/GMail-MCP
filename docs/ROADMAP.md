@@ -121,7 +121,7 @@ Append one line per finished chunk: date, chunk, result, branch or commit, notes
 | 2026-11-25 | 0 | Done: PR #4 merged (`27dda25`); CI on `main` green | `main` | read through the GitHub API; chunk 1 plan approved, branch `feat/gmail-core` |
 | 2026-11-25 | 1 | Gmail core finished: `gmail`, `session`, `tools` and 27 tests; fmt, clippy, rustdoc and all tests green locally; 8 of 8 deliberate breakages of the new guards were caught | `feat/gmail-core` | no pull request yet, so CI has not run; `base64` `=0.22.1` added (already in the tree); the Implementation lines of ADRs 0004, 0005, 0006 and 0014 and the security-critical list moved into this chunk |
 | 2026-12-09 | 1 | Done: PR #5 merged on 2026-11-26 (squash `463f8cc`); its checks passed (14 passed, 1 skipped) | `main` | read with `gh`; branch `feat/gmail-core` deleted |
-| 2026-12-09 | before 2 | The daily RustSec job had failed on `main` since 2026-12-07 on three serde_json advisories. #10 raised serde_json to `=1.0.157`; the job then failed on serde 1.0.229, yanked on 2026-12-08, and #11 moved serde, serde_core and serde_derive to 1.0.230. The job passes again. Dependabot PRs merged: #6 (toolchain 1.100.1), #8 (base64 0.23.1) and #9 (five Actions). Budget limits removed from this file | `main` | base64 0.23.1 was already in the tree through `ureq`, so #8 adds no crate; `oauth2` still brings 0.22.1. Exposure to the advisories was low: the worst needs serde_json's `raw_value` feature, which nothing enabled |
+| 2026-12-09 | before 2 | The daily RustSec job had failed on `main` since 2026-12-07 on three serde_json advisories. #10 raised serde_json to `=1.0.157`; the job then failed on serde 1.0.229, yanked on 2026-12-08, and #11 moved serde, serde_core and serde_derive to 1.0.230. The job passes again. Dependabot PRs merged: #6 (toolchain 1.100.1), #8 (base64 0.23.1) and #9 (five Actions). Budget limits removed from this file | `main` | base64 0.23.1 was already in the tree through `ureq`, so #8 adds no crate; `oauth2` still brings 0.22.1. Exposure to the advisories was low: the worst needs serde_json's `raw_value` feature, which nothing enabled. Later the same day: toolchain 1.100.1 installed on the maintainer's Mac, the stale branches deleted, and the README's rustdoc line taken over from the last pre-squash branch, `docs/readme-doc-check` |
 
 ## After the beta: v1.0
 
@@ -153,7 +153,6 @@ Older items:
 - Secrets are not zeroized in memory.
 - A local program that floods the sign-in port can make the sign-in time out (documented in SECURITY.md).
 - Credential stores for Linux and Windows are TODO (ADR 0006); they fail closed today.
-- Stale branches: remote `docs/readme-doc-check` (old pre-squash history plus one unmerged README line that lists the rustdoc check in the development commands), local `chore/scaffold`, `feat/policy-core` and `feat/auth` (all three squash-merged).
 - The maintainer's own checklist (repository settings, rulesets) lives outside the repository on purpose.
 
 ## Code map
@@ -179,7 +178,7 @@ Older items:
 
 - Present a plan and wait for the green light before each chunk (the maintainer's request, 2026-11-25).
 - Never run `gmail-mcp auth` or `serve` against a real Google account, never touch the real mailbox, and never run the `#[ignore]`d Keychain tests on the maintainer's machine without asking. Live checks are the maintainer's. Do not read the maintainer's application configuration beyond key names.
-- Do not install tools on the maintainer's machine (toolchains, `cargo-deny`, `zizmor`). Say what is missing and what it would catch. `gh` is installed and signed in: read pull requests and CI with it.
+- When the toolchain that `rust-toolchain.toml` pins is missing, install it: `rustup toolchain install` in the repository root installs it with its components (the maintainer's go-ahead, 2026-12-09). Do not install other tools (`cargo-deny`, `zizmor`, the 1.89 MSRV toolchain): say what is missing and what it would catch. `gh` is installed and signed in: read pull requests and CI with it.
 - Dependencies stay minimal: official or very widely used crates, each justified, and ask first (AGENTS.md).
 - Git: pushing a feature branch needs no ask; never force-push; never push to `main`; open a pull request or merge only when asked (squash merge, by the maintainer).
 - Personal checklists, Google Cloud click-paths and repository settings stay out of the repository. No local usernames, home paths or addresses in any file.
