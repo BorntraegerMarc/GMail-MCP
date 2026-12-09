@@ -115,7 +115,7 @@ Libraries and platforms:
 
 Tooling:
 
-- `gh`, the 1.89 toolchain, `cargo-deny` and `zizmor` are not installed on the maintainer's machine. Reading pull requests and CI goes through the GitHub MCP tools, where list calls that return arrays have failed and number-based reads work.
+- The 1.89 toolchain, `cargo-deny` and `zizmor` are not installed on the maintainer's machine. Reading pull requests and CI goes through the `gh` CLI.
 - After `cargo fmt` or a script has touched a file, re-read it before editing: the editing tools refuse a file that changed since it was read.
 
 Process:
