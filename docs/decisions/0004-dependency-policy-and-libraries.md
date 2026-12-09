@@ -1,7 +1,7 @@
 # 0004. Dependency policy and library choices
 
 - Status: Accepted (2026-11-23)
-- Implementation: Partly in place. The policy and its guardrails exist: the `CONTRIBUTING.md` rules, `deny.toml` (the ban list and the single-`ureq` entry), `tests/deps_policy.rs` (the direct dependency allowlist), the committed `Cargo.lock`, Dependabot, the toolchain pin and the CI `msrv` job. Phase 1 added `ureq`, `oauth2` and, dev only, `proptest`, used by the egress guard and the output wrapper. `html2text` and `lettre` were planned and dropped (0013, 0014). Phase 2 added `security-framework` (macOS only, behind a target-specific table that `tests/deps_policy.rs` reads) and `serde_json`, which was already in the tree through `oauth2` and is used on `serde_json::Value` only, with no derive macros, so `serde` itself is not a direct dependency. The OAuth loopback listener is hand-written (`src/auth.rs`, 0015). Phase 3a added `base64` (pinned `=0.22.1`, the version `oauth2` uses; `ureq` uses 0.23, so the tree already held both and no crate was added; default features off, `std` only), used to decode Gmail's base64url bodies in `src/gmail.rs`. Planned: `rmcp`, `tokio` and, only if the tool macros need it, `serde` (phase 3b).
+- Implementation: In place. The policy and its guardrails exist: the `CONTRIBUTING.md` rules, `deny.toml` (the ban list and the single-`ureq` entry), `tests/deps_policy.rs` (the direct dependency allowlist), the committed `Cargo.lock`, Dependabot, the toolchain pin and the CI `msrv` job. Phase 1 added `ureq`, `oauth2` and, dev only, `proptest`, used by the egress guard and the output wrapper. `html2text` and `lettre` were planned and dropped (0013, 0014). Phase 2 added `security-framework` (macOS only, behind a target-specific table that `tests/deps_policy.rs` reads) and `serde_json`, which was already in the tree through `oauth2` and is used on `serde_json::Value` only, with no derive macros, so `serde` itself is not a direct dependency. The OAuth loopback listener is hand-written (`src/auth.rs`, 0015). Phase 3a added `base64` (now pinned `=0.23.1`, the version `ureq` uses; `oauth2` brings 0.22, so the tree already held both and no crate was added; default features off, `std` only), used to decode Gmail's base64url bodies in `src/gmail.rs`. Phase 3b added `rmcp` 3.12.1 with `server` and `transport-io` only and `tokio` with `rt` only, used in `src/server.rs` alone. The four tools are declared by hand rather than with `rmcp`'s `macros` feature, so every argument check and error text stays in this crate, and neither `serde` nor `schemars` is a direct dependency. Measured on 2026-12-09: the two add 46 crates, 82 to 128 on Linux and 87 to 133 on macOS; the highest `rust-version` in the tree is still 1.89 (`uuid`); every license is in `deny.toml`'s allow list.
 
 ## Context
 
@@ -19,7 +19,7 @@ Chosen libraries (versions as measured on 2026-11-23; `Cargo.toml` will hold the
 
 | Library | Reason |
 |---|---|
-| `rmcp` 3.11 | Official MCP Rust SDK; runs on tokio |
+| `rmcp` 3.12 | Official MCP Rust SDK; runs on tokio |
 | `tokio`, `serde`, `serde_json` | The runtime `rmcp` runs on; JSON for MCP and the Gmail API |
 | `ureq` 3 (blocking, rustls) | The only HTTP client: blocking, so no async runtime in the HTTP path (0008); TLS comes from rustls |
 | `oauth2` 5 | PKCE, auth URL, code exchange and refresh; the crate `rmcp` itself uses for OAuth |

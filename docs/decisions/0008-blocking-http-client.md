@@ -1,7 +1,7 @@
 # 0008. Blocking HTTP client; tokio only as the MCP runtime
 
 - Status: Accepted (2026-11-23)
-- Implementation: Partly in place (phase 1): blocking `ureq` with rustls behind the egress guard in `src/http.rs`, with no async code in the HTTP path. Planned: the `rmcp` server, its tokio runtime, the `spawn_blocking` calls and the bounded parallel search, all in phase 3.
+- Implementation: Partly in place. Phase 1: blocking `ureq` with rustls behind the egress guard in `src/http.rs`, with no async code in the HTTP path. Phase 3b: the `rmcp` server in `src/server.rs` on one current-thread tokio runtime, each tool call handed to the blocking code through `spawn_blocking`; `tests/static_policy.rs` keeps tokio and `rmcp` inside `src/server.rs`. Planned: the bounded parallel search (after the beta); the beta reads the hits of a search one after another.
 
 ## Context
 

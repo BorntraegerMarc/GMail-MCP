@@ -202,6 +202,7 @@ fn the_scan_reads_the_real_source_files() {
         "cli.rs",
         "store.rs",
         "store/keychain.rs",
+        "server.rs",
     ] {
         assert!(
             names.contains(&expected),
@@ -456,7 +457,9 @@ fn network_and_process_apis_are_confined_to_the_egress_module() {
     /// What the listener needs: the socket types, to accept and answer. Everything else in
     /// `NETWORK` stays forbidden in `auth.rs`.
     const LISTENER: &[&str] = &["std::net", "TcpStream", "TcpListener"];
-    const PROCESS: &[&str] = &["Command", "std::process::Command"];
+    // `tokio::process` is tokio's way to start a process, and `rmcp`'s child-process transport
+    // is built on it; neither is needed by a server that only answers on stdio (ADR 0009).
+    const PROCESS: &[&str] = &["Command", "std::process::Command", "tokio::process"];
 
     let files = sources();
     let outside_egress: Vec<Source> = files
@@ -487,6 +490,32 @@ fn network_and_process_apis_are_confined_to_the_egress_module() {
 
     let hits = find(&files, PROCESS);
     assert!(hits.is_empty(), "process APIs in the source: {hits:?}");
+}
+
+/// The async runtime and the MCP SDK stay in the server module. The Gmail client, the session
+/// and the tools are blocking code that the server calls through `spawn_blocking`; if tokio or
+/// `rmcp` spread into them, the egress guard would no longer be the one place that does network
+/// I/O, and an async HTTP path could grow beside it. Why: docs/decisions/0008-blocking-http-client.md,
+/// docs/decisions/0009-stdio-only-transport.md.
+#[test]
+fn tokio_and_rmcp_are_confined_to_the_server_module() {
+    const ASYNC: &[&str] = &["tokio", "rmcp"];
+    let files = sources();
+    let server = files
+        .iter()
+        .find(|f| f.name == "server.rs")
+        .expect("server.rs");
+    assert!(
+        server.code.contains("rmcp::transport::stdio()"),
+        "the server must use rmcp's stdio transport"
+    );
+    for file in files.iter().filter(|file| file.name != "server.rs") {
+        let hits = find(std::slice::from_ref(file), ASYNC);
+        assert!(
+            hits.is_empty(),
+            "tokio or rmcp outside src/server.rs: {hits:?}"
+        );
+    }
 }
 
 /// The listener accepts and never dials out, and it listens on the loopback address only, so

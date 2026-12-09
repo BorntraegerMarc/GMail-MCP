@@ -1,7 +1,7 @@
 # 0009. MCP over stdio only, no network-exposed endpoint
 
 - Status: Accepted (2026-11-23)
-- Implementation: Partly in place. The OAuth loopback listener is in `src/auth.rs` (phase 2, 0015); `tests/static_policy.rs` checks that it binds `127.0.0.1` in one place and that nothing else binds a listener. Planned: the stdio transport (`rmcp` with its stdio transport only) in phase 3.
+- Implementation: In place. The OAuth loopback listener is in `src/auth.rs` (phase 2, 0015); `tests/static_policy.rs` checks that it binds `127.0.0.1` in one place and that nothing else binds a listener. The MCP transport is `rmcp`'s stdio transport (phase 3b, `src/server.rs`): `tests/deps_policy.rs` pins `rmcp` to the `server` and `transport-io` features, so no HTTP transport is compiled in, `tests/static_policy.rs` checks that the server uses the stdio transport and bans tokio's process API, and `tests/stdio_smoke.rs` runs the binary over stdio.
 
 ## Context
 
