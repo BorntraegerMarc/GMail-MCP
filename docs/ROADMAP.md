@@ -4,13 +4,13 @@ Where the build stands and what to do next, written so that a fresh session can 
 
 ## Start here: "continue the work towards v1"
 
-The goal is a **beta v1 that the maintainer can test from Claude Desktop, for roughly $10 to $15 of model spend**: usable, not finished, not polished. The work is cut into chunks, a whole phase by default. Each chunk ends in a pushed branch and a pull request that the maintainer merges.
+The goal is a **beta v1 that the maintainer can test from Claude Desktop**: usable, not finished, not polished. The work is cut into chunks, a whole phase by default. Each chunk ends in a pushed branch and a pull request that the maintainer merges.
 
 When asked to continue the work towards v1 (or to resume the build), do this:
 
-1. **Orient, in at most six calls.** `git status`, `git log --oneline -5`, the current branch; whether the open pull request is merged and what its CI says (`gh pr view`, `gh pr checks`). Find the first chunk under "Beta v1: the chunks" whose "Done when" is not met. The checkboxes are hints; the "Done when" lines are the truth.
-2. **Plan first, then wait for the green light.** Tell the maintainer what this session will do: the chunk, its steps, the files it will touch, the checks, the rough budget (calls and dollars, from the table) and any decision that is theirs. Ask for the go-ahead with AskUserQuestion ("Go" and "Adjust"), or through the plan-approval step if plan mode is on. Edit nothing before the answer. A chunk is the default size; do less or more only if the maintainer says so.
-3. **Work lean** (rules at the end of this file). Do not reopen "Fixed decisions for the beta". Stay inside the chunk's budget; if it will run over by half, stop and say why.
+1. **Orient.** `git status`, `git log --oneline -5`, the current branch; whether the open pull request is merged and what its CI says (`gh pr view`, `gh pr checks`). Find the first chunk under "Beta v1: the chunks" whose "Done when" is not met. The checkboxes are hints; the "Done when" lines are the truth.
+2. **Plan first, then wait for the green light.** Tell the maintainer what this session will do: the chunk, its steps, the files it will touch, the checks and any decision that is theirs. Ask for the go-ahead with AskUserQuestion ("Go" and "Adjust"), or through the plan-approval step if plan mode is on. Edit nothing before the answer. A chunk is the default size; do less or more only if the maintainer says so.
+3. **Do the chunk** (working habits at the end of this file). Do not reopen "Fixed decisions for the beta". There is no budget in dollars or tool calls (the maintainer dropped it on 2026-12-09); the stop gates inside a chunk still apply.
 4. **Close the chunk.** Run fmt, clippy and the full tests once. Tick the chunk, add a line to the progress log, move every shortcut and follow-up to the backlog, commit with the `Co-Authored-By` trailer and push the feature branch. Never push to `main`, never merge, and open a pull request only when asked.
 5. **Report in at most ten lines:** what was built, each check's result, what the maintainer must do next (name the exact step) and which chunk comes after. Then stop.
 
@@ -36,20 +36,18 @@ Size at the end of phase 2: about 4,300 lines in `src/` (a good part is unit tes
 
 ## Beta v1: the chunks
 
-Budget is model spend at Bedrock global Sonnet 5.5 prices in lean sessions, plus or minus half. The total is about $14 (range $10 to $19): the $10 target holds only if `rmcp` goes smoothly and CI and the live test need no fixes. "Calls" is a cap on tool calls: an agent can count them, but it cannot see the bill.
-
-| Chunk | Scope | Plan | Calls |
-|---|---|---|---|
-| 0 | Land phase 2: read the first CI run, fix what it shows, the maintainer merges | $1 | 15 |
-| 1 | Phase 3a, Gmail core: Gmail client, token refresh, the four tools as plain functions, tests against fakes | $4.50 | 70 |
-| 2 | Phase 3b, MCP server: `rmcp`, `serve`, smoke test, quick start, docs batch | $6 | 70 |
-| 3 | Beta test: the maintainer's live run, then one fix session | $2 | 30 |
+| Chunk | Scope |
+|---|---|
+| 0 | Land phase 2: read the first CI run, fix what it shows, the maintainer merges |
+| 1 | Phase 3a, Gmail core: Gmail client, token refresh, the four tools as plain functions, tests against fakes |
+| 2 | Phase 3b, MCP server: `rmcp`, `serve`, smoke test, quick start, docs batch |
+| 3 | Beta test: the maintainer's live run, then one fix session |
 
 ### Chunk 0: land phase 2
 
 - [x] The pull request from `feat/auth` is merged into `main` and `ci-success` is green on `main`.
 
-**Done 2026-11-25:** pull request #4 was merged (squash `27dda25`) and CI, Security and Scorecard on `main` all passed (15 check runs, `macos-store` and both CodeQL jobs included). The rest of this section is the history. Pull request #4 was opened on 2026-11-25. Its first CI run passed every job except the CodeQL results check: five "cleartext logging" alerts, all in test code, where an assert message interpolated the debug output of a secret type. The next commit makes those messages static. When the re-run is green, the maintainer merges (squash). If a session is asked to continue before that: read CI (`pull_request_read`, methods `get_check_runs` and, for the alerts, the check run's annotations), fix what is red on the same branch, and never weaken a check to get green; a failure that needs more than about 15 calls means stop and report. Done when: `git log origin/main` shows the phase 2 commit and CI on `main` is green.
+**Done 2026-11-25:** pull request #4 was merged (squash `27dda25`) and CI, Security and Scorecard on `main` all passed (15 check runs, `macos-store` and both CodeQL jobs included). The rest of this section is the history. Pull request #4 was opened on 2026-11-25. Its first CI run passed every job except the CodeQL results check: five "cleartext logging" alerts, all in test code, where an assert message interpolated the debug output of a secret type. The next commit makes those messages static. When the re-run is green, the maintainer merges (squash). If a session is asked to continue before that: read CI (`pull_request_read`, methods `get_check_runs` and, for the alerts, the check run's annotations), fix what is red on the same branch, and never weaken a check to get green. Done when: `git log origin/main` shows the phase 2 commit and CI on `main` is green.
 
 ### Chunk 1: phase 3a, Gmail core (branch `feat/gmail-core`, from `main`)
 
@@ -67,13 +65,13 @@ Read first, and only this: the route table and limits in `src/policy.rs`, `text:
 
 - [ ] `gmail-mcp serve` answers `initialize` and `tools/list` with exactly the four tools in `tests/stdio_smoke.rs`, the checks are green, and the README has the quick start.
 
-Read first, and only this: the `rmcp` crate's README and `examples/` in the cargo registry source (after the spike adds it), `src/main.rs`, `Task::Serve` in `src/cli.rs`, the spawn pattern in `tests/cli_binary.rs`, and the scans you must not trip in `tests/static_policy.rs`.
+Read first: the `rmcp` crate's README and `examples/` in the cargo registry source (after the spike adds it), `src/main.rs`, `Task::Serve` in `src/cli.rs`, the spawn pattern in `tests/cli_binary.rs`, and the scans you must not trip in `tests/static_policy.rs`.
 
-1. **Dependency spike, with a stop gate.** Add `rmcp` with `default-features = false` and the features ADR 0004 names (`server`, `macros`, `transport-io`; check the names against the crate), `tokio` (`rt`, `macros` and whatever the stdio transport needs), and `serde` or `schemars` only if the tool macros require them as direct dependencies. Exact `=` pins. Start from the smallest stdio example in the crate and make it compile before adding tools. Then report to the maintainer: the crate count from `cargo tree` (ADR 0008 measured 72 more crates for `rmcp` plus tokio on 2026-11-23, so about 140 in total), the MSRV of the tree (the floor is 1.89; if anything needs more, stop and ask, it is the maintainer's call) and the licences (`cargo-deny` is not installed: read the licence fields from `cargo metadata`). Update `tests/deps_policy.rs` and the comments in `Cargo.toml`. If the spike takes more than about 15 calls or the tree is far beyond 150 crates, stop and tell the maintainer.
+1. **Dependency spike, with a stop gate.** Add `rmcp` with `default-features = false` and the features ADR 0004 names (`server`, `macros`, `transport-io`; check the names against the crate), `tokio` (`rt`, `macros` and whatever the stdio transport needs), and `serde` or `schemars` only if the tool macros require them as direct dependencies. Exact `=` pins. Start from the smallest stdio example in the crate and make it compile before adding tools. Then report to the maintainer: the crate count from `cargo tree` (ADR 0008 measured 72 more crates for `rmcp` plus tokio on 2026-11-23, so about 140 in total), the MSRV of the tree (the floor is 1.89; if anything needs more, stop and ask, it is the maintainer's call) and the licences (`cargo-deny` is not installed: read the licence fields from `cargo metadata`). Update `tests/deps_policy.rs` and the comments in `Cargo.toml`. `serde_json` stays at `=1.0.157` or later (earlier versions have RUSTSEC-2026-0649, -0650 or -0659): if `rmcp` needs an older one, stop and ask. If the tree is far beyond 150 crates, stop and tell the maintainer.
 2. **`src/server.rs` and `serve`.** The `rmcp` handler with the four tools and read-only annotations, each calling `Tools` inside `spawn_blocking` on a tokio current-thread runtime; a result is one text content, a failure is a tool error with the static text. Replace the stub in `src/main.rs`; exit codes stay as they are. Nothing may print to stdout: the scan bans the token `stdout` anywhere in `src/`, so `rmcp`'s transport does the writing.
 3. **`tests/stdio_smoke.rs`.** Spawn the built binary: `initialize`, then `tools/list` returns exactly the four names; a `tools/call` without credentials gives a tool error that names `gmail-mcp auth`; end of input ends the process cleanly. It must not touch the Keychain (the lazy load makes that so).
 4. **Scans and policy tests.** tokio and `rmcp` only in `src/server.rs` and `src/main.rs`; no `tokio::net` and no `tokio::process`; every other scan stays. Each change to a scan gets a comment saying why (ADR 0008, 0009).
-5. **Docs batch.** README: status "Beta", what works, the quick start, the honest beta limits. The quick start has a paste-and-run command that prints the Claude Desktop JSON block with the absolute path of the built binary (`printf` with `$(pwd)`; no new subcommand, because printing a dynamic string would need another exception in the print scan), and a check without Claude: pipe the `initialize` and `tools/list` lines into `gmail-mcp serve`. CHANGELOG. Implementation lines and index rows of ADRs 0004, 0005, 0006, 0008, 0009 and 0014. Add `src/gmail.rs`, `src/session.rs` and `src/server.rs` to the security-critical files in CONTRIBUTING.md.
+5. **Docs batch.** README: status "Beta", what works, the quick start, the honest beta limits. The quick start has a paste-and-run command that prints the Claude Desktop JSON block with the absolute path of the built binary (`printf` with `$(pwd)`; no new subcommand, because printing a dynamic string would need another exception in the print scan), and a check without Claude: pipe the `initialize` and `tools/list` lines into `gmail-mcp serve`. CHANGELOG. Implementation lines and index rows of ADRs 0004, 0006, 0008, 0009 and 0014, which still list phase 3b work as planned (0005 is already in place). Add `src/server.rs` to the security-critical files in CONTRIBUTING.md (`src/gmail.rs`, `src/session.rs` and `src/tools.rs` are listed since chunk 1).
 6. **Self-check before closing,** by grepping the diff: indexing or slicing of untrusted data, `unwrap` and `expect`, recursion without a depth limit, any email-derived string that skips `Untrusted`, any format of data into a log message.
 7. Close the chunk, branch `feat/mcp-server`. The pull request title: "feat: MCP server with the four read tools (phase 3b)". Its body needs the PR security note: the new dependencies with the crate count, no new host, method or scope.
 
@@ -98,7 +96,7 @@ Maintainer steps:
 
 ## Fixed decisions for the beta
 
-Deliberately cheap; do not reopen them without the maintainer.
+Deliberate shortcuts for the beta; do not reopen them without the maintainer.
 
 1. The MCP layer is `rmcp`, as ADRs 0004, 0008 and 0009 say: blocking `ureq` stays, tokio is only the runtime (current thread), tool handlers call the blocking code through `spawn_blocking`. (The maintainer chose this on 2026-11-25 over a hand-written protocol layer, knowing it costs more.)
 2. Exactly four tools, as in the README table, with no flags or modes (0014). `max_results` defaults to 10 and is at most 25.
@@ -110,23 +108,24 @@ Deliberately cheap; do not reopen them without the maintainer.
 8. Errors are static strings chosen by HTTP status. No Google response body appears in any message or log.
 9. Access tokens live in memory only; every token response goes through `policy::check_grant`; credentials load lazily on the first tool call.
 10. Logging is static messages to stderr through `log`.
-11. No subagents, no review fan-out, no extra tests, no extra docs beyond what a chunk lists.
+11. No extra tests and no extra docs beyond what a chunk lists.
 
 ## Progress log
 
-Append one line per finished chunk: date, chunk, result, branch or commit, calls used (rough), notes.
+Append one line per finished chunk: date, chunk, result, branch or commit, notes.
 
-| Date | Chunk | Result | Branch or commit | Calls | Notes |
-|---|---|---|---|---|---|
-| 2026-11-25 | planning | Beta v1 plan written (this file) | `feat/auth` | | `rmcp` kept (maintainer's choice); chunks as above |
-| 2026-11-25 | 0 (partly) | First CI run read; 5 CodeQL alerts in tests fixed with static assert messages | `feat/auth`, commit after `cd71baa` | about 25 | everything else passed on the first run, `macos-store` included; merge still the maintainer's |
-| 2026-11-25 | 0 | Done: PR #4 merged (`27dda25`); CI on `main` green | `main` | about 5 | read through the GitHub API; chunk 1 plan approved, branch `feat/gmail-core` |
-| 2026-11-25 | 1 | Gmail core finished: `gmail`, `session`, `tools` and 27 tests; fmt, clippy, rustdoc and all tests green locally; 8 of 8 deliberate breakages of the new guards were caught | `feat/gmail-core` | about 50 | no pull request yet, so CI has not run; `base64` `=0.22.1` added (already in the tree); the Implementation lines of ADRs 0004, 0005, 0006 and 0014 and the security-critical list moved into this chunk |
-| 2026-12-09 | 1 | Done: PR #5 merged on 2026-11-26 (squash `463f8cc`); its checks passed (14 passed, 1 skipped) | `main` | about 10 | read with `gh`; branch `feat/gmail-core` deleted |
+| Date | Chunk | Result | Branch or commit | Notes |
+|---|---|---|---|---|
+| 2026-11-25 | planning | Beta v1 plan written (this file) | `feat/auth` | `rmcp` kept (maintainer's choice); chunks as above |
+| 2026-11-25 | 0 (partly) | First CI run read; 5 CodeQL alerts in tests fixed with static assert messages | `feat/auth`, commit after `cd71baa` | everything else passed on the first run, `macos-store` included; merge still the maintainer's |
+| 2026-11-25 | 0 | Done: PR #4 merged (`27dda25`); CI on `main` green | `main` | read through the GitHub API; chunk 1 plan approved, branch `feat/gmail-core` |
+| 2026-11-25 | 1 | Gmail core finished: `gmail`, `session`, `tools` and 27 tests; fmt, clippy, rustdoc and all tests green locally; 8 of 8 deliberate breakages of the new guards were caught | `feat/gmail-core` | no pull request yet, so CI has not run; `base64` `=0.22.1` added (already in the tree); the Implementation lines of ADRs 0004, 0005, 0006 and 0014 and the security-critical list moved into this chunk |
+| 2026-12-09 | 1 | Done: PR #5 merged on 2026-11-26 (squash `463f8cc`); its checks passed (14 passed, 1 skipped) | `main` | read with `gh`; branch `feat/gmail-core` deleted |
+| 2026-12-09 | before 2 | The daily RustSec job had failed on `main` since 2026-12-07 on three serde_json advisories. #10 raised serde_json to `=1.0.157`; the job then failed on serde 1.0.229, yanked on 2026-12-08, and #11 moved serde, serde_core and serde_derive to 1.0.230. The job passes again. Dependabot PRs merged: #6 (toolchain 1.100.1), #8 (base64 0.23.1) and #9 (five Actions). Budget limits removed from this file | `main` | base64 0.23.1 was already in the tree through `ureq`, so #8 adds no crate; `oauth2` still brings 0.22.1. Exposure to the advisories was low: the worst needs serde_json's `raw_value` feature, which nothing enabled |
 
 ## After the beta: v1.0
 
-Its own plan and budget, decided by the maintainer once the beta has been tested (rough guess $20 to $50). Candidates, roughly in order:
+Its own plan, decided by the maintainer once the beta has been tested. Candidates, roughly in order:
 
 - One independent review of the phase 3 code, pointed at: wrapping of every email-derived field, id and query handling, token and scope handling, error text, and panics on hostile payloads.
 - Hardening: bounded parallel search, pagination, large threads, backoff, a command that removes the stored credentials, broader hostile-payload tests.
@@ -154,7 +153,7 @@ Older items:
 - Secrets are not zeroized in memory.
 - A local program that floods the sign-in port can make the sign-in time out (documented in SECURITY.md).
 - Credential stores for Linux and Windows are TODO (ADR 0006); they fail closed today.
-- Stale branches: remote `docs/readme-doc-check` (old pre-squash history plus one unmerged README line that lists the rustdoc check in the development commands), local `chore/scaffold` and `feat/policy-core`.
+- Stale branches: remote `docs/readme-doc-check` (old pre-squash history plus one unmerged README line that lists the rustdoc check in the development commands), local `chore/scaffold`, `feat/policy-core` and `feat/auth` (all three squash-merged).
 - The maintainer's own checklist (repository settings, rulesets) lives outside the repository on purpose.
 
 ## Code map
@@ -180,17 +179,16 @@ Older items:
 
 - Present a plan and wait for the green light before each chunk (the maintainer's request, 2026-11-25).
 - Never run `gmail-mcp auth` or `serve` against a real Google account, never touch the real mailbox, and never run the `#[ignore]`d Keychain tests on the maintainer's machine without asking. Live checks are the maintainer's. Do not read the maintainer's application configuration beyond key names.
-- Do not install tools on the maintainer's machine (toolchains, `cargo-deny`, `zizmor`, `gh`). Say what is missing and what it would catch.
+- Do not install tools on the maintainer's machine (toolchains, `cargo-deny`, `zizmor`). Say what is missing and what it would catch. `gh` is installed and signed in: read pull requests and CI with it.
 - Dependencies stay minimal: official or very widely used crates, each justified, and ask first (AGENTS.md).
 - Git: pushing a feature branch needs no ask; never force-push; never push to `main`; open a pull request or merge only when asked (squash merge, by the maintainer).
 - Personal checklists, Google Cloud click-paths and repository settings stay out of the repository. No local usernames, home paths or addresses in any file.
 - The product is not macOS-only: the Keychain comes first, other platforms fail closed and get their own store later.
 - Reports are short: what was built, each check's result (pass or fail), what the maintainer still has to verify by hand. Commands are paste-and-run. Challenge a weak requirement before building it.
 
-## Keeping a session cheap
+## Working habits
 
-- The multi-agent review in phase 2 (about 4,000 subagent calls) took roughly nine tenths of that phase's token spend; the implementation itself was cheap. Implement in the main session, review once at most, fix. Use a larger fan-out only when the maintainer asks for it.
-- One chunk per session. Start the next in a fresh session from this file instead of carrying the old chat: every model call re-reads the whole context, and the prompt cache expires after about five idle minutes, after which the whole context is billed again as new input.
-- Read what the chunk names, not whole files: `grep -n` and line ranges. Trim command output (`| tail -n 40`); clippy and test output can be enormous.
-- Iterate with the narrowest test (`cargo test --locked --test <name>`), run the full suite once before pushing, and read an ADR's Implementation line before the whole record.
+- One chunk per session. Start the next in a fresh session from this file instead of carrying the old chat.
+- Trim command output (`| tail -n 40`); clippy and test output can be enormous.
+- Iterate with the narrowest test (`cargo test --locked --test <name>`) and run the full suite before pushing.
 - Batch independent calls in one message.

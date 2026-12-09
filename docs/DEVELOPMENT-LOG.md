@@ -22,6 +22,8 @@ Times are CET and come from the commit history.
 | 2026-11-24 | Phase 1 (policy core). The first commit (10:14) still had an optional draft builder; by 11:07 the design had become read-only (see phase 1) | PR #3, `13eb58e` (12:58) |
 | 2026-11-24 | Phase 2 (sign-in and credential store): feature commit 14:11, hardening after an independent review 14:59, last review findings 15:41. Pushed to `feat/auth` | `4b9b7a4` to `1caede0` |
 | 2026-11-25 | Pause after phase 2; this log and the roadmap written so work can resume from the repository alone. The same day the plan was cut into a cheap beta v1 (chunks 0 to 3 in the roadmap) with a plan-first, green-light protocol for each session | |
+| 2026-11-26 | Phase 3a (Gmail core, chunk 1 of the beta) merged; its checks passed | PR #5, `463f8cc` (09:59) |
+| 2026-12-09 | Before chunk 2: the daily RustSec job had failed since 2026-12-07 on three serde_json advisories, fixed by raising serde_json to 1.0.157; serde 1.0.229, yanked on 2026-12-08, then moved to 1.0.230. Dependabot raised the toolchain to 1.100.1, base64 to 0.23.1 and five Actions. The maintainer dropped the budget limits from the plan | PRs #6, #8, #9, #10 and #11 |
 
 ## Phase 0 and 0b: scaffold, agent instructions, decision records
 
@@ -85,6 +87,11 @@ How it was checked: fmt, clippy `--all-targets`, rustdoc and the full suite, the
 - **Working protocol.** A session that is asked to continue first presents a plan for a whole chunk and waits for the maintainer's go-ahead; it then works lean and stops after the chunk.
 - **Third-party Claude Desktop.** The maintainer's `claude_desktop_config.json` has no `mcpServers` entry (key names only were read, 2026-11-25), so where this deployment reads local MCP servers from is open until the live test.
 
+## Decisions of 2026-12-09 (before chunk 2)
+
+- **No budget limits.** The maintainer dropped the model-spend and tool-call budgets of 2026-11-25, and the roadmap no longer has them. The chunks, the stop gates inside them and the fixed decisions for the beta stay.
+- **base64 follows `ureq`.** Dependabot's bump to 0.23.1 (#8) was merged although chunk 1 had pinned the version `oauth2` uses. Both versions were already in the tree (0.22.1 through `oauth2`, 0.23.1 through `ureq`), so the bump adds no crate, and 0.23 is the version the tree converges on once `oauth2` moves.
+
 ## Pitfalls met so far
 
 Static scans (`tests/static_policy.rs`):
@@ -98,6 +105,7 @@ CI:
 
 - Quote any `run:` value that contains a colon followed by a space. Every new job joins `ci-success.needs` (a skipped job counts as passed). Never echo file names or other outside text unindented in a `run` step: a line that starts with `::` is a workflow command.
 - `macos-store` is enabled by a Linux job (`changes`) that diffs the pull request; runs on `main` and manual runs always include it.
+- The RustSec job (`cargo-deny advisories` in `security.yml`) runs only on its daily schedule and on `workflow_dispatch`; pull requests show it as skipped. To check a dependency fix before merging, run `gh workflow run security.yml --ref <branch>`. It can also turn red without a commit, when an advisory is published or a crate in the lockfile is yanked.
 - CodeQL for Rust reports "Cleartext logging of sensitive information" (high severity) when an assert message interpolates text derived from a secret-named value, for example `assert!(!shown.contains("..."), "{shown}")` where `shown` is the debug output of a secret type. It does so in test code too, and the "CodeQL" results check then fails the pull request (five alerts on the first run of phase 2). Use static assert messages for anything derived from a token or secret; a label such as `("client secret", value)` keeps a failing case identifiable.
 
 Clippy (pedantic, with `unwrap`, `expect`, print macros and `dbg!` denied) cost iterations on: `needless_pass_by_value`, `unnecessary_wraps` (an item-level `allow` with a reason is fine in a test helper), `semicolon_if_nothing_returned`, unchecked `Duration` subtraction (use `saturating_sub`), file-extension comparison (use `Path::extension` with `eq_ignore_ascii_case`) and asserts without a message. Run clippy with `--all-targets`.
@@ -117,9 +125,10 @@ Tooling:
 
 - The 1.89 toolchain, `cargo-deny` and `zizmor` are not installed on the maintainer's machine. Reading pull requests and CI goes through the `gh` CLI.
 - After `cargo fmt` or a script has touched a file, re-read it before editing: the editing tools refuse a file that changed since it was read.
+- After a Dependabot toolchain bump, the new pin may not be installed yet, and rustup would download it on the first `cargo` call. On 2026-12-09 (1.100.1, #6) the local checks ran with `RUSTUP_TOOLCHAIN=1.100.0`, which also overrides the pin for nested `cargo` calls, and CI ran the pinned version.
 
 Process:
 
 - Several real defects came from running what CI would run before pushing (fmt, clippy, tests, a YAML parse, the simulated-Linux run), which costs almost nothing.
 - Review paid most when pointed at the security claims and at the CI and test infrastructure: several real defects were in the workflow, the scans and the script rather than in product code. A claim in a document is a thing to test; reviews flagged several overclaims.
-- The fan-out review found real issues but cost several times what the implementation did. For phase 3 use one targeted reviewer (see the roadmap).
+- The fan-out review found real issues but cost several times what the implementation did.
