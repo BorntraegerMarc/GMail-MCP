@@ -1,6 +1,6 @@
 [package]
 name = "gmail-mcp"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 # 1.89 is the highest `rust-version` in the dependency tree (uuid, via rmcp; measured
 # 2026-11-23 and again 2026-12-09). CI builds with exactly this toolchain in the `msrv` job.
