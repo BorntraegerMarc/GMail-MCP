@@ -41,19 +41,20 @@ fn the_version_goes_to_stderr_for_bug_reports() {
     }
 }
 
-/// `serve` lands in the next phase. Until then it must refuse to run, not look like a working
-/// server that answers nothing.
+/// `serve` is the default. With no input it ends at once, cleanly, and writes nothing: stdout
+/// carries only MCP answers, and there was nothing to answer. The protocol itself is covered in
+/// `tests/stdio_smoke.rs`.
 #[test]
-fn serve_refuses_to_run_yet() {
+fn serve_with_no_input_ends_cleanly_and_writes_nothing() {
     for args in [&[][..], &["serve"]] {
         let output = run(args);
-        assert_eq!(output.status.code(), Some(2), "{args:?}");
-        assert!(output.stdout.is_empty(), "{args:?} wrote to stdout");
-        assert!(
-            stderr(&output).contains("serve is not implemented yet"),
+        assert_eq!(
+            output.status.code(),
+            Some(0),
             "{args:?}: {}",
             stderr(&output)
         );
+        assert!(output.stdout.is_empty(), "{args:?} wrote to stdout");
     }
 }
 

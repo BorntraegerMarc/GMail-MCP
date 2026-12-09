@@ -2,8 +2,8 @@
 name = "gmail-mcp"
 version = "0.0.0"
 edition = "2024"
-# 1.89 is the highest `rust-version` in the planned dependency tree (measured 2026-11-23:
-# uuid, via rmcp). CI builds with exactly this toolchain in the `msrv` job.
+# 1.89 is the highest `rust-version` in the dependency tree (uuid, via rmcp; measured
+# 2026-11-23 and again 2026-12-09). CI builds with exactly this toolchain in the `msrv` job.
 rust-version = "1.89"
 description = "Secure, minimal, unofficial Gmail MCP server: reads your mail and nothing else; credentials in the OS credential store (macOS Keychain first)"
 license = "MIT"
@@ -28,11 +28,21 @@ base64 = { version = "=0.23.1", default-features = false, features = ["std"] }
 # the delimiter nonce in src/text.rs. No HTTP-client feature: all traffic goes through the
 # egress guard in src/http.rs, through the library's `SyncHttpClient` trait (`auth::Guarded`).
 oauth2 = { version = "=5.0.0", default-features = false }
+# The official MCP SDK: the protocol and its stdio transport (src/server.rs). `server` and
+# `transport-io` only: no HTTP or SSE transport (docs/decisions/0009-stdio-only-transport.md),
+# and no `macros`, because the four tools are declared by hand, which keeps every argument
+# check and error text in this crate. With tokio it adds 46 crates on Linux (82 to 128) and on
+# macOS (87 to 133), measured 2026-12-09. docs/decisions/0004-dependency-policy-and-libraries.md
+rmcp = { version = "=3.12.1", default-features = false, features = ["server", "transport-io"] }
 # Reads Google's client secret file, encodes the credential-store record and parses Gmail's
 # answers (src/gmail.rs). Already in the tree through `oauth2`, so it adds no crate. Used on
 # `serde_json::Value` only: no derive macros. Not below 1.0.157, which fixes RUSTSEC-2026-0649,
 # -0650 (a stack overflow while parsing untrusted JSON) and -0659.
 serde_json = { version = "=1.0.157", default-features = false, features = ["std"] }
+# The runtime `rmcp` runs on: one current-thread runtime in src/server.rs, which hands every
+# tool call to the blocking Gmail code through `spawn_blocking`. Only `rt` is enabled here;
+# `rmcp` enables the rest it needs. docs/decisions/0008-blocking-http-client.md
+tokio = { version = "=1.54.1", default-features = false, features = ["rt"] }
 # Blocking HTTPS client behind the egress guard (src/http.rs); TLS through rustls.
 ureq = { version = "=3.5.2", default-features = false, features = ["rustls"] }
 

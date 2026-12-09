@@ -2,8 +2,8 @@
 //!
 //! The crate is built in phases, one reviewable pull request each (the phases are listed in
 //! docs/decisions/README.md). So far: the policy core (what the server may do and how
-//! untrusted data is handled), the sign-in (`gmail-mcp auth`) and the four read tools as plain
-//! functions, with no MCP server on top yet.
+//! untrusted data is handled), the sign-in (`gmail-mcp auth`), the four read tools and the MCP
+//! server that offers them over stdio (`gmail-mcp serve`).
 //!
 //! - [`policy`]: the one OAuth scope, the egress allowlist, identifier validation, limits.
 //! - [`http`]: the egress guard, the only code that dials out to the network.
@@ -12,6 +12,7 @@
 //! - [`session`]: the stored credentials and the access tokens made from them, loaded lazily.
 //! - [`gmail`]: the Gmail client and the reading of its answers.
 //! - [`tools`]: the four read tools; every mail-derived string leaves through [`text`].
+//! - [`server`]: the MCP server over stdio, the only user of `rmcp` and tokio.
 //! - [`text`]: wrapping and sanitising of email content on its way to the model, and the
 //!   conversion of HTML-only mail to text.
 //! - [`cli`]: the command line.
@@ -23,6 +24,7 @@ pub mod gmail;
 pub mod http;
 pub mod log;
 pub mod policy;
+pub mod server;
 pub mod session;
 pub mod store;
 pub mod text;

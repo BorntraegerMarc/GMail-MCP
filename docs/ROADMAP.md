@@ -1,6 +1,6 @@
 # Roadmap and resume guide
 
-Where the build stands and what to do next, written so that a fresh session can continue from the repository alone. Update it whenever a chunk lands. The story so far, with the lessons, is in [DEVELOPMENT-LOG.md](DEVELOPMENT-LOG.md); the reasons behind the design are in [decisions/](decisions/README.md). Last updated: 2026-12-09.
+Where the build stands and what to do next, written so that a fresh session can continue from the repository alone. Update it whenever a chunk lands. The story so far, with the lessons, is in [DEVELOPMENT-LOG.md](DEVELOPMENT-LOG.md); the reasons behind the design are in [decisions/](decisions/README.md). Last updated: 2026-12-09 (chunk 2 built).
 
 ## Start here: "continue the work towards v1"
 
@@ -23,14 +23,14 @@ If the next step is the maintainer's (merge, sign-in, live test), say so and sto
 | 0, 0b | Scaffold, CI and security tooling, agent instructions, decision records | Merged: #1 (`b8923a0`), toolchain bump #2 (`42b0aae`) |
 | 1 | Policy core: the one scope, the egress guard, untrusted-content handling | Merged: #3 (`13eb58e`) |
 | 2 | Sign-in: `gmail-mcp auth`, the Keychain store, the scope refusal | Merged: #4 (`27dda25`); CI, Security and Scorecard on `main` all green (15 check runs) |
-| 3 | Gmail client, the four read tools, the MCP server | 3a Gmail core (chunk 1) merged: #5 (`463f8cc`); 3b MCP server (chunk 2) is not started |
+| 3 | Gmail client, the four read tools, the MCP server | 3a Gmail core (chunk 1) merged: #5 (`463f8cc`); 3b MCP server (chunk 2) built on `feat/mcp-server`, not yet merged |
 | 4 | Full README, SETUP.md, AUDIT.md, first release | After the beta, see "After the beta: v1.0" |
 
 **Works today** (by tests; never yet against Google): `gmail-mcp auth [--credentials <client_secret.json>]` runs the sign-in and stores read-only credentials in the macOS Keychain. Other platforms fail closed and never fall back to a file.
 
-**Exists as library code, tested against fakes only (never against Google):** the Gmail client, the token refresh and the four tools as plain functions (`src/gmail.rs`, `src/session.rs`, `src/tools.rs`). **Does not exist yet:** an MCP server. `gmail-mcp serve` says it is not implemented and exits with code 2, so nothing can be used from Claude until chunk 2 lands.
+**Works over stdio, tested against fakes only (never against Google):** `gmail-mcp serve` (the default) answers MCP on stdin and stdout with exactly the four read tools (`src/server.rs` over `src/tools.rs`, `src/gmail.rs` and `src/session.rs`). The binary has been run over stdio (`tests/stdio_smoke.rs`), never yet from Claude Desktop or against real mail.
 
-Size at the end of phase 2: about 4,300 lines in `src/` (a good part is unit tests), about 200 tests (4 `#[ignore]`d), 82 crates in the Linux dependency tree and 87 on macOS, 15 decision records.
+Size at the end of chunk 2: 226 tests (4 `#[ignore]`d), 128 crates in the Linux dependency tree and 133 on macOS, 15 decision records.
 
 **Never exercised yet:** `gmail-mcp auth` against Google; the Keychain code on the maintainer's own keychain (its tests are `#[ignore]`d locally); `release.yml`, not even as a dry run. **Exercised on 2026-11-25** (first CI run of pull request #4): every CI job passed, `macos-store` included, which ran the Keychain tests on a throwaway keychain, as did the 1.89 MSRV build (it does not compile the macOS-only code), `cargo-deny` and `zizmor`. Those three tools are still not installed on the maintainer's machine, so CI is where they run.
 
@@ -47,7 +47,7 @@ Size at the end of phase 2: about 4,300 lines in `src/` (a good part is unit tes
 
 - [x] The pull request from `feat/auth` is merged into `main` and `ci-success` is green on `main`.
 
-**Done 2026-11-25:** pull request #4 was merged (squash `27dda25`) and CI, Security and Scorecard on `main` all passed (15 check runs, `macos-store` and both CodeQL jobs included). The rest of this section is the history. Pull request #4 was opened on 2026-11-25. Its first CI run passed every job except the CodeQL results check: five "cleartext logging" alerts, all in test code, where an assert message interpolated the debug output of a secret type. The next commit makes those messages static. When the re-run is green, the maintainer merges (squash). If a session is asked to continue before that: read CI (`pull_request_read`, methods `get_check_runs` and, for the alerts, the check run's annotations), fix what is red on the same branch, and never weaken a check to get green. Done when: `git log origin/main` shows the phase 2 commit and CI on `main` is green.
+**Done 2026-11-25:** pull request #4 was merged (squash `27dda25`) and CI, Security and Scorecard on `main` all passed (15 check runs, `macos-store` and both CodeQL jobs included). The rest of this section is the history. Pull request #4 was opened on 2026-11-25. Its first CI run passed every job except the CodeQL results check: five "cleartext logging" alerts, all in test code, where an assert message interpolated the debug output of a secret type. The next commit makes those messages static. When the re-run is green, the maintainer merges (squash). If a session is asked to continue before that: read CI (`gh pr checks`, and for the alerts `gh run view <run-id> --log-failed` or the check run's annotations through `gh api`), fix what is red on the same branch, and never weaken a check to get green. Done when: `git log origin/main` shows the phase 2 commit and CI on `main` is green.
 
 ### Chunk 1: phase 3a, Gmail core (branch `feat/gmail-core`, from `main`)
 
@@ -63,7 +63,9 @@ Read first, and only this: the route table and limits in `src/policy.rs`, `text:
 
 ### Chunk 2: phase 3b, the MCP server (branch `feat/mcp-server`, from `main`)
 
-- [ ] `gmail-mcp serve` answers `initialize` and `tools/list` with exactly the four tools in `tests/stdio_smoke.rs`, the checks are green, and the README has the quick start.
+- [x] `gmail-mcp serve` answers `initialize` and `tools/list` with exactly the four tools in `tests/stdio_smoke.rs`, the checks are green, and the README has the quick start.
+
+**Built 2026-12-09** on `feat/mcp-server`; the pull request is the maintainer's to request and merge. Where the build departed from the steps below: `rmcp` runs without its `macros` feature (the tools are declared by hand, so every argument check and error text stays in `src/server.rs`, and `serde` and `schemars` are not direct dependencies); tokio and `rmcp` are confined to `src/server.rs` alone, not `src/main.rs` too; and the smoke test's tool call runs only off macOS, where the store is the stub, so its error is the stub's "no secure credential store" reason, not "run `gmail-mcp auth`" (on macOS that call would read the real Keychain).
 
 Read first: the `rmcp` crate's README and `examples/` in the cargo registry source (after the spike adds it), `src/main.rs`, `Task::Serve` in `src/cli.rs`, the spawn pattern in `tests/cli_binary.rs`, and the scans you must not trip in `tests/static_policy.rs`.
 
@@ -122,6 +124,7 @@ Append one line per finished chunk: date, chunk, result, branch or commit, notes
 | 2026-11-25 | 1 | Gmail core finished: `gmail`, `session`, `tools` and 27 tests; fmt, clippy, rustdoc and all tests green locally; 8 of 8 deliberate breakages of the new guards were caught | `feat/gmail-core` | no pull request yet, so CI has not run; `base64` `=0.22.1` added (already in the tree); the Implementation lines of ADRs 0004, 0005, 0006 and 0014 and the security-critical list moved into this chunk |
 | 2026-12-09 | 1 | Done: PR #5 merged on 2026-11-26 (squash `463f8cc`); its checks passed (14 passed, 1 skipped) | `main` | read with `gh`; branch `feat/gmail-core` deleted |
 | 2026-12-09 | before 2 | The daily RustSec job had failed on `main` since 2026-12-07 on three serde_json advisories. #10 raised serde_json to `=1.0.157`; the job then failed on serde 1.0.229, yanked on 2026-12-08, and #11 moved serde, serde_core and serde_derive to 1.0.230. The job passes again. Dependabot PRs merged: #6 (toolchain 1.100.1), #8 (base64 0.23.1) and #9 (five Actions). Budget limits removed from this file | `main` | base64 0.23.1 was already in the tree through `ureq`, so #8 adds no crate; `oauth2` still brings 0.22.1. Exposure to the advisories was low: the worst needs serde_json's `raw_value` feature, which nothing enabled. Later the same day: toolchain 1.100.1 installed on the maintainer's Mac, the stale branches deleted, and the README's rustdoc line taken over from the last pre-squash branch, `docs/readme-doc-check` |
+| 2026-12-09 | 2 | MCP server built: `src/server.rs`, `serve` replaces the stub, `tests/stdio_smoke.rs`, scans and docs batch. fmt, clippy, rustdoc and 226 tests green locally (4 ignored); 5 of 5 deliberate breakages of the new guards caught | `feat/mcp-server` | `rmcp` `=3.12.1` (`server`, `transport-io`; no `macros`) and `tokio` `=1.54.1` (`rt`): 46 more crates (Linux 128, macOS 133), tree MSRV still 1.89, all licences allowed. Not run locally: `cargo-deny`, `zizmor`, the 1.89 MSRV build |
 
 ## After the beta: v1.0
 
@@ -142,6 +145,10 @@ Beta shortcuts (debt on purpose; add to this list whenever a chunk takes another
 - Tool calls share one session behind a lock, so they run one at a time; cancellation is not handled.
 - Tests are the minimum listed per chunk; no review beyond the self-check.
 - Text parts are decoded as UTF-8 with replacement characters: the declared charset is ignored.
+- `rmcp`'s `transport-io` feature turns on tokio's `net` feature, so `mio` and `socket2` are compiled in though nothing uses them; the source scan bans `tokio::net` in `src/`.
+- Tool arguments are checked in `src/server.rs` only; `rmcp`'s own schema validation is off (`get_tool` is not implemented). Arguments a schema does not list are refused.
+- Any `initialize` protocol version that `rmcp` knows is accepted. Input that is not MCP at all, before the handshake, ends the process with exit code 0, as `rmcp` reports it as a closed connection.
+- No test runs a tool call through the binary on macOS (it would read the real Keychain); "not signed in" through the binary is covered nowhere, only in `tests/session_refresh.rs` through the library.
 - A search hit whose metadata read answers 404 is skipped without a note, and a JSON answer nested deeper than 128 levels fails the whole call with a static error (the parser's limit).
 
 Older items:
@@ -159,7 +166,7 @@ Older items:
 
 | Path | Role |
 |---|---|
-| `src/main.rs`, `src/cli.rs` | Arguments (`cli::parse` returns `Task::{Serve, Auth, Help, Version}`) and exit codes (usage error 2, sign-in failure 1). `serve` is the stub chunk 2 replaces |
+| `src/main.rs`, `src/cli.rs` | Arguments (`cli::parse` returns `Task::{Serve, Auth, Help, Version}`) and exit codes (usage error 2, sign-in or server failure 1) |
 | `src/policy.rs` | Every rule and limit: the scope, `check_grant`, the route table (`authorize`; the Gmail reads and the token POST), `header_allowed`, `ResourceId::parse` (bounded ids of `[A-Za-z0-9_-]`), the size and time limits (`MAX_RESPONSE_BYTES`, `MAX_OUTPUT_CHARS`, `MAX_FIELD_CHARS`, `REQUEST_TIMEOUT` and others) |
 | `src/http.rs` | `Egress::send`, the one network function: HTTPS only, no redirects, no proxy, response, request and time limits. All Gmail and token traffic goes through it |
 | `src/text.rs` | `sanitize`, `truncate`, `Untrusted` (the per-call nonce wrapper with one shared budget: `wrap(field, text)`, `wrap_body(text)`, `notice()`, `exhausted()`), `html_to_text` |
@@ -169,8 +176,8 @@ Older items:
 | `src/gmail.rs` | The Gmail client over a one-method `Transport` (`EgressTransport` in production): labels, thread search with a metadata read per hit, thread and message in full; the MIME walk (depth 8, 200 parts, 1 MiB of text); statuses to static errors; one refresh and one retry after a 401 |
 | `src/session.rs` | `Session` and the `TokenSource` trait: credentials loaded on the first token request, the refresh-token grant over `auth::Guarded`, `check_grant` on every token response |
 | `src/tools.rs` | `Tools` with `list_labels`, `search_threads`, `get_thread` and `get_message`, and `ToolError`; every mail-derived string goes through `text::Untrusted` |
-| planned | `src/server.rs` (chunk 2) |
-| `tests/` | `static_policy` (source scans), `egress_policy` (route table), `deps_policy` (direct dependencies), `auth_flow`, `auth_redirect`, `auth_client_file`, `consent_url`, `store_policy`, `keychain_macos` (ignored), `secrets_script`, `cli_binary`, `ci_workflow`; planned: `stdio_smoke` |
+| `src/server.rs` | The MCP server: `run` (a current-thread tokio runtime and `rmcp`'s stdio transport), the four tools declared by hand with read-only hints, argument checks with static errors, each call through `spawn_blocking`. The only user of tokio and `rmcp` |
+| `tests/` | `static_policy` (source scans), `egress_policy` (route table), `deps_policy` (direct dependencies), `auth_flow`, `auth_redirect`, `auth_client_file`, `consent_url`, `store_policy`, `keychain_macos` (ignored), `secrets_script`, `cli_binary`, `ci_workflow`, `gmail_tools`, `session_refresh`, `stdio_smoke` (the binary over stdio) |
 | `scripts/` | `verify-no-plaintext-secrets.sh` (the maintainer runs it after the sign-in), `release-notes.sh` |
 | `.github/workflows/` | `ci.yml` (all jobs, aggregate check `ci-success`), `security.yml`, `scorecard.yml`, `release.yml` |
 

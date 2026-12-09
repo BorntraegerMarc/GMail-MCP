@@ -6,7 +6,7 @@
 **A secure, minimal Gmail MCP server in Rust for personal Gmail accounts, while Google's official one is gated.**
 Search and read your mail from Claude, and nothing else: no send, no drafts, no delete, no settings, no telemetry. Credentials stay in your operating system's credential store (the macOS Keychain today).
 
-> **Status: early development.** This repository currently contains the project scaffold, the policy core (the one OAuth scope, the egress guard and the handling of untrusted email content) and the sign-in (`gmail-mcp auth`, which stores read-only credentials in the macOS Keychain), but not yet a working server. The server lands phase by phase, one reviewable pull request each; progress is in [CHANGELOG.md](CHANGELOG.md) and what comes next in [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: beta.** The sign-in (`gmail-mcp auth`) and the MCP server with its four read tools (`gmail-mcp serve`) work, macOS only, built from source. It is usable, not finished: see the beta limits below. Progress is in [CHANGELOG.md](CHANGELOG.md) and what comes next in [docs/ROADMAP.md](docs/ROADMAP.md).
 >
 > **Unofficial.** Not affiliated with, endorsed by, or sponsored by Google or Anthropic. "Gmail" is a trademark of Google LLC.
 
@@ -16,7 +16,7 @@ Google's official Gmail MCP server (`gmailmcp.googleapis.com`) is [available as 
 
 This project is a small stand-in for that gap. It also takes the opposite stance on power: the official server's documented scopes include the broad `gmail.modify`; this one requests `gmail.readonly` and nothing else.
 
-## What it will do
+## What it does
 
 Four tools, exactly these, and no others:
 
@@ -37,16 +37,59 @@ The server does not compose mail. To answer an email, ask Claude for a suggested
 
 `gmail-mcp auth` requests only `gmail.readonly`, and refuses to store a grant that holds any other scope. With that scope Google refuses every write, whatever this code does: the server cannot send, draft, change or delete mail. Inside the process, the egress guard says the same thing a second time (the Gmail host has no route but `GET`) and does what the scope cannot: it keeps the server from talking to any other host.
 
+## Quick start (macOS, from source)
+
+You need Rust (through `rustup`), and a Google Cloud OAuth client of type "Desktop app" in a project with the Gmail API enabled, with your Google account as a test user. Detailed Google Cloud steps come with the first release.
+
+1. Build, from the repository root:
+
+   ```bash
+   cargo build --release --locked
+   ```
+
+2. Sign in once, with the client secret JSON you downloaded from Google Cloud. Open the address it prints, approve read-only access, and wait until it says you are signed in. Then delete the JSON file and empty the Trash.
+
+   ```bash
+   target/release/gmail-mcp auth --credentials ~/Downloads/client_secret_*.json
+   ```
+
+   Google names the file `client_secret_` plus the client id. If several files match, or yours is in another folder, give the one path instead.
+
+3. Check the server without Claude. This prints the four tool names:
+
+   ```bash
+   printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"check","version":"0"}}}' '{"jsonrpc":"2.0","method":"notifications/initialized"}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | target/release/gmail-mcp serve | grep -o '"name":"[a-z_]*"'
+   ```
+
+4. Print the Claude Desktop configuration, with the absolute path of the binary you built (run it in the repository root):
+
+   ```bash
+   printf '{\n  "mcpServers": {\n    "gmail": {\n      "command": "%s",\n      "args": ["serve"]\n    }\n  }\n}\n' "$(pwd)/target/release/gmail-mcp"
+   ```
+
+   Add the `gmail` entry to the `mcpServers` of Claude Desktop's configuration file (Settings, Developer, Edit Config), then restart Claude Desktop. Ask it to list your Gmail labels.
+
 ## Security design at a glance
 
 | Threat | Mitigation |
 |---|---|
-| Supply chain | A short list of direct dependencies (about eight planned), all official or very widely used, though the full tree is larger (about 140 crates expected; 82 so far on Linux and 87 on macOS, see [ADR 0004](docs/decisions/0004-dependency-policy-and-libraries.md)); exact pins, `Cargo.lock` committed, `cargo-deny` policy, Dependabot with cooldown, every GitHub Action pinned to a commit SHA, build-provenance attestation on releases |
+| Supply chain | A short list of direct dependencies (seven, one of them macOS only), all official or very widely used, though the full tree is larger (128 crates on Linux and 133 on macOS, see [ADR 0004](docs/decisions/0004-dependency-policy-and-libraries.md)); exact pins, `Cargo.lock` committed, `cargo-deny` policy, Dependabot with cooldown, every GitHub Action pinned to a commit SHA, build-provenance attestation on releases |
 | Credential theft | Tokens and client secret only in the OS credential store (the macOS Keychain today); no token or secret files (`scripts/verify-no-plaintext-secrets.sh` checks for leftovers); never logged; fails closed if the store is unavailable |
 | Prompt injection via email | The server can only read: Google's read-only scope refuses every write, so even a fully steered server cannot send, draft or change anything. Email content is wrapped in per-call random delimiters, sanitised, and labelled as data |
 | Silent exfiltration by the server | One audited egress function allows only `oauth2.googleapis.com` and `gmail.googleapis.com`, with a fixed method and path allowlist; static tests fail on anything else; no telemetry |
 
 ## Honest limits
+
+Beta limits first:
+
+- A search returns at most 25 threads, with no further pages, and reads them one after another. There is no retry or backoff: if Gmail limits requests, wait and ask again.
+- A very long thread can exceed the size limit; the server says so, and you read its messages one by one with `get_message`.
+- One Google account, and one tool call at a time.
+- Text in a charset other than UTF-8 may show replacement characters.
+- Tested against synthetic mail only before the beta; the first runs against real mail are the beta test.
+
+And the limits that stay:
+
 
 - The server can still read all of your mail: `gmail.readonly` covers every message, and it is the narrowest scope that returns message bodies. Grant it only to an app you trust, and revoke it in your Google account when you stop using the server.
 - Wrapping email content as untrusted data **reduces** prompt-injection risk; it does **not** eliminate it. An assistant that reads a hostile email while also holding other tools (file writing, web fetch, other MCP servers) can still be manipulated into misusing them: writing a misleading suggested reply, or leaking what it read through a URL. This server cannot prevent that. Read a suggested reply before you paste it.
@@ -55,7 +98,7 @@ The server does not compose mail. To answer an email, ask Claude for a suggested
 - While `gmail-mcp auth` runs, a listener on `127.0.0.1` waits for Google's redirect for up to five minutes. Other programs on your machine can connect to it, but cannot complete the sign-in or end it early without the one-time `state` of that sign-in; one that floods the port can make it time out, and you run it again. The program prints the consent address and you open it yourself; it starts no browser.
 - A locally built binary is ad-hoc signed, so macOS may ask for Keychain access again after a rebuild.
 - An OAuth app in "Testing" mode has refresh tokens that expire after 7 days. Publishing the consent screen as "In production" (unverified, single user) avoids that, at the cost of Google's unverified-app warning screen and a 100-user cap.
-- **Platforms:** secret storage is implemented for macOS only (the Keychain). Linux and Windows are TODO: until a secure store exists there, the server starts but every tool call fails closed, and it never falls back to a file.
+- **Platforms:** secret storage is implemented for macOS only (the Keychain). Linux and Windows are TODO: until a secure store exists there, the server starts and lists its tools, but every tool call fails closed with an error, and it never falls back to a file.
 
 ## Development
 

@@ -44,9 +44,21 @@ const ALLOWED: &[Allowed] = &[
     },
     Allowed {
         table: "dependencies",
+        name: "rmcp",
+        default_features: false,
+        features: &["server", "transport-io"],
+    },
+    Allowed {
+        table: "dependencies",
         name: "serde_json",
         default_features: false,
         features: &["std"],
+    },
+    Allowed {
+        table: "dependencies",
+        name: "tokio",
+        default_features: false,
+        features: &["rt"],
     },
     Allowed {
         table: "dependencies",
