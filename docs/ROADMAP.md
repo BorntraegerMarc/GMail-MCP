@@ -4,14 +4,14 @@ Where the build stands and what to do next, written so that a fresh session can 
 
 ## Start here: "continue the work towards v1"
 
-The goal is a **beta v1 that the maintainer can test from Claude Desktop**: usable, not finished, not polished. The work is cut into chunks, a whole phase by default. Each chunk ends in a pushed branch and a pull request that the maintainer merges.
+The goal is a **beta v1 that the maintainer can test from Claude Desktop**: usable, not finished, not polished. The work is cut into chunks, a whole phase by default. Each chunk ends in commits pushed straight to `main` (the maintainer's choice, 2026-12-09).
 
 When asked to continue the work towards v1 (or to resume the build), do this:
 
 1. **Orient.** `git status`, `git log --oneline -5`, the current branch; whether the open pull request is merged and what its CI says (`gh pr view`, `gh pr checks`). Find the first chunk under "Beta v1: the chunks" whose "Done when" is not met. The checkboxes are hints; the "Done when" lines are the truth.
 2. **Plan first, then wait for the green light.** Tell the maintainer what this session will do: the chunk, its steps, the files it will touch, the checks and any decision that is theirs. Ask for the go-ahead with AskUserQuestion ("Go" and "Adjust"), or through the plan-approval step if plan mode is on. Edit nothing before the answer. A chunk is the default size; do less or more only if the maintainer says so.
 3. **Do the chunk** (working habits at the end of this file). Do not reopen "Fixed decisions for the beta". There is no budget in dollars or tool calls (the maintainer dropped it on 2026-12-09); the stop gates inside a chunk still apply.
-4. **Close the chunk.** Run fmt, clippy and the full tests once. Tick the chunk, add a line to the progress log, move every shortcut and follow-up to the backlog, commit with the `Co-Authored-By` trailer and push the feature branch. Never push to `main`, never merge, and open a pull request only when asked.
+4. **Close the chunk.** Run fmt, clippy and the full tests once. Tick the chunk, add a line to the progress log, move every shortcut and follow-up to the backlog, commit on `main` with the `Co-Authored-By` trailer and push `main` (fast-forward only). Open a pull request only when asked.
 5. **Report in at most ten lines:** what was built, each check's result, what the maintainer must do next (name the exact step) and which chunk comes after. Then stop.
 
 If the next step is the maintainer's (merge, sign-in, live test), say so and stop; do not start the following chunk.
@@ -187,7 +187,7 @@ Older items:
 - Never run `gmail-mcp auth` or `serve` against a real Google account, never touch the real mailbox, and never run the `#[ignore]`d Keychain tests on the maintainer's machine without asking. Live checks are the maintainer's. Do not read the maintainer's application configuration beyond key names.
 - When the toolchain that `rust-toolchain.toml` pins is missing, install it: `rustup toolchain install` in the repository root installs it with its components (the maintainer's go-ahead, 2026-12-09). Do not install other tools (`cargo-deny`, `zizmor`, the 1.89 MSRV toolchain): say what is missing and what it would catch. `gh` is installed and signed in: read pull requests and CI with it.
 - Dependencies stay minimal: official or very widely used crates, each justified, and ask first (AGENTS.md).
-- Git: pushing a feature branch needs no ask; never force-push; never push to `main`; open a pull request or merge only when asked (squash merge, by the maintainer).
+- Git: commit and push straight to `main`, no feature branches (the maintainer's choice, 2026-12-09). Fast-forward only, never force-push. Open a pull request only when asked. Releases and tags stay the maintainer's call.
 - Personal checklists, Google Cloud click-paths and repository settings stay out of the repository. No local usernames, home paths or addresses in any file.
 - The product is not macOS-only: the Keychain comes first, other platforms fail closed and get their own store later.
 - Reports are short: what was built, each check's result (pass or fail), what the maintainer still has to verify by hand. Commands are paste-and-run. Challenge a weak requirement before building it.
