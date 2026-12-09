@@ -8,7 +8,8 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
-- README: an installation guide for the release binary (checksum and attestation check, Claude Code and Claude Desktop setup, updating and removing).
+- A one-command install, `curl -fsSL <pinned URL> | bash` (`scripts/install.sh`): it installs the latest release binary to `~/.local/bin` after checking its SHA-256 checksum and, when the GitHub CLI is installed, its build attestation.
+- README: an installation guide for the release binary, with Claude Code and Claude Desktop setup, updating and removing.
 
 ## [0.1.0] - 2026-12-09
 

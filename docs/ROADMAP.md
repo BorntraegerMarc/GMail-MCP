@@ -178,7 +178,7 @@ Older items:
 | `src/tools.rs` | `Tools` with `list_labels`, `search_threads`, `get_thread` and `get_message`, and `ToolError`; every mail-derived string goes through `text::Untrusted` |
 | `src/server.rs` | The MCP server: `run` (a current-thread tokio runtime and `rmcp`'s stdio transport), the four tools declared by hand with read-only hints, argument checks with static errors, each call through `spawn_blocking`. The only user of tokio and `rmcp` |
 | `tests/` | `static_policy` (source scans), `egress_policy` (route table), `deps_policy` (direct dependencies), `auth_flow`, `auth_redirect`, `auth_client_file`, `consent_url`, `store_policy`, `keychain_macos` (ignored), `secrets_script`, `cli_binary`, `ci_workflow`, `gmail_tools`, `session_refresh`, `stdio_smoke` (the binary over stdio) |
-| `scripts/` | `verify-no-plaintext-secrets.sh` (the maintainer runs it after the sign-in), `release-notes.sh` |
+| `scripts/` | `install.sh` (the one-command install; the README pins it by commit), `verify-no-plaintext-secrets.sh` (the maintainer runs it after the sign-in), `release-notes.sh` |
 | `.github/workflows/` | `ci.yml` (all jobs, aggregate check `ci-success`), `security.yml`, `scorecard.yml`, `release.yml` |
 
 ## Working agreements with the maintainer

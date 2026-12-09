@@ -41,23 +41,20 @@ The server does not compose mail. To answer an email, ask Claude for a suggested
 
 You need a Google Cloud OAuth client of type "Desktop app" in a project with the Gmail API enabled, with your Google account as a test user. Detailed Google Cloud steps are still to come.
 
-1. Download, verify and unpack the latest release. The checksum and the build attestation (needs the [GitHub CLI](https://cli.github.com/)) must both pass before you run anything:
+1. Install the latest release with one command:
 
    ```bash
-   mkdir -p ~/.local/share/gmail-mcp && cd ~/.local/share/gmail-mcp
-   gh release download --repo BorntraegerMarc/GMail-MCP --clobber --pattern 'gmail-mcp-*-macos-universal.tar.gz' --pattern SHA256SUMS
-   shasum -a 256 -c SHA256SUMS
-   gh attestation verify gmail-mcp-*-macos-universal.tar.gz --repo BorntraegerMarc/GMail-MCP
-   tar -xzf gmail-mcp-*-macos-universal.tar.gz gmail-mcp
-   xattr -d com.apple.quarantine gmail-mcp 2>/dev/null; pwd
+   curl -fsSL https://raw.githubusercontent.com/BorntraegerMarc/GMail-MCP/2f0cb74eeb997a7a6ddc6699a3e350f9f03a15ad/scripts/install.sh | bash
    ```
 
-   The binary is not notarized. The `xattr` line clears the download flag that would make macOS block it. If you build from source instead, skip to the [quick start](#quick-start-macos-from-source).
+   It puts the binary at `~/.local/bin/gmail-mcp`, and installs nothing if a check fails. The URL names a fixed commit, so the script cannot change after you have read it: [scripts/install.sh at that commit](https://github.com/BorntraegerMarc/GMail-MCP/blob/2f0cb74eeb997a7a6ddc6699a3e350f9f03a15ad/scripts/install.sh). It does not touch your Google account or the Keychain.
+
+   What it checks: the SHA-256 checksum proves that the file arrived intact. If the [GitHub CLI](https://cli.github.com/) is installed, it also checks GitHub's build attestation, which proves that this repository's release workflow built the file. Without `gh` only the checksum runs, and the checksum comes from the same release as the file, so it cannot tell you who built it. The binary is not notarized; the script clears the download flag that would make macOS block it. To build from source instead, see the [quick start](#quick-start-macos-from-source).
 
 2. Sign in once, with the client secret JSON you downloaded from Google Cloud. Open the address it prints, approve read-only access, and wait until it says you are signed in. Then delete the JSON file and empty the Trash.
 
    ```bash
-   ~/.local/share/gmail-mcp/gmail-mcp auth --credentials ~/Downloads/client_secret_*.json
+   ~/.local/bin/gmail-mcp auth --credentials ~/Downloads/client_secret_*.json
    ```
 
 3. Add the server to your client.
@@ -65,18 +62,18 @@ You need a Google Cloud OAuth client of type "Desktop app" in a project with the
    Claude Code:
 
    ```bash
-   claude mcp add --scope user gmail -- ~/.local/share/gmail-mcp/gmail-mcp serve
+   claude mcp add --scope user gmail -- ~/.local/bin/gmail-mcp serve
    ```
 
    Claude Desktop: add this entry to the `mcpServers` of its configuration file (Settings, Developer, Edit Config), with your home folder in place of `/Users/you`, then restart the app. The command in the quick start below prints the block with the right path.
 
    ```json
-   { "mcpServers": { "gmail": { "command": "/Users/you/.local/share/gmail-mcp/gmail-mcp", "args": ["serve"] } } }
+   { "mcpServers": { "gmail": { "command": "/Users/you/.local/bin/gmail-mcp", "args": ["serve"] } } }
    ```
 
    Then ask Claude to list your Gmail labels.
 
-**Updating.** There is no automatic update, on purpose: a server that can read your mail should only change when you decide. To update, repeat step 1 in the same folder, and read the [CHANGELOG](CHANGELOG.md) first. macOS may ask for Keychain access again after an update. **Removing.** Run `claude mcp remove gmail`, delete `~/.local/share/gmail-mcp`, and delete the Keychain item (see "Honest limits").
+**Updating.** There is no automatic update, on purpose: a server that can read your mail should only change when you decide. To update, run step 1 again, and read the [CHANGELOG](CHANGELOG.md) first. macOS may ask for Keychain access again after an update. **Removing.** Run `claude mcp remove gmail`, delete `~/.local/bin/gmail-mcp`, and delete the Keychain item (see "Honest limits").
 
 ## Quick start (macOS, from source)
 
