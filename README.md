@@ -92,11 +92,22 @@ You need the client JSON file from [Create your Google client](#create-your-goog
    claude mcp add --scope user gmail -- ~/.local/bin/gmail-mcp serve
    ```
 
-   Claude Desktop: this prints the entry with the full path of your binary. Add it to the `mcpServers` of Claude Desktop's configuration file (Settings, Developer, Edit Config), then restart the app.
+   Claude Desktop: this adds the `gmail` entry to Claude Desktop's configuration file, keeps every other entry, and saves the old file as `claude_desktop_config.json.bak`. If the file is not valid JSON, it changes nothing and prints an error. Then quit and reopen Claude Desktop.
+
+   ```bash
+   CFG="$HOME/Library/Application Support/Claude/claude_desktop_config.json"; mkdir -p "$(dirname "$CFG")"; [ -f "$CFG" ] && cp "$CFG" "$CFG.bak"; osascript -l JavaScript -e 'function run(a){var fm=$.NSFileManager.defaultManager,p=a[0],c={};if(fm.fileExistsAtPath(p)){var t=$.NSString.stringWithContentsOfFileEncodingError(p,4,null).js;if(t.trim())c=JSON.parse(t)}c.mcpServers=c.mcpServers||{};c.mcpServers.gmail={command:a[1],args:["serve"]};$(JSON.stringify(c,null,2)+"\n").writeToFileAtomicallyEncodingError(p,true,4,null);return "Added gmail to "+p}' "$CFG" "$HOME/.local/bin/gmail-mcp"
+   ```
+
+   <details>
+   <summary>Prefer to edit the file yourself?</summary>
+
+   This prints the entry with the full path of your binary. Add it to the `mcpServers` of the configuration file (Settings, Developer, Edit Config):
 
    ```bash
    printf '{\n  "mcpServers": {\n    "gmail": {\n      "command": "%s",\n      "args": ["serve"]\n    }\n  }\n}\n' "$HOME/.local/bin/gmail-mcp"
    ```
+
+   </details>
 
    Running `gmail-mcp` by hand with no arguments starts the server, which then waits silently for a client; press Ctrl-C to stop it. To check the install, run `~/.local/bin/gmail-mcp --version`.
 

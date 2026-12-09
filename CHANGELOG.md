@@ -9,7 +9,7 @@ All notable changes are recorded here. The format follows
 ### Added
 
 - A one-command install, `curl -fsSL <pinned URL> | bash` (`scripts/install.sh`): it installs the latest release binary to `~/.local/bin` after checking its SHA-256 checksum and, when the GitHub CLI is installed, its build attestation.
-- README: an installation guide for the release binary, with Claude Code and Claude Desktop setup, updating and removing, and a guide to creating your own Google client (Personal mode first; the classic Testing setup as a fallback).
+- README: an installation guide for the release binary, with Claude Code and Claude Desktop setup, updating and removing, a copy-paste command that adds the server to Claude Desktop's configuration, and a guide to creating your own Google client (Personal mode first; the classic Testing setup as a fallback).
 
 ## [0.1.0] - 2026-12-09
 
