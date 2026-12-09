@@ -37,9 +37,36 @@ The server does not compose mail. To answer an email, ask Claude for a suggested
 
 `gmail-mcp auth` requests only `gmail.readonly`, and refuses to store a grant that holds any other scope. With that scope Google refuses every write, whatever this code does: the server cannot send, draft, change or delete mail. Inside the process, the egress guard says the same thing a second time (the Gmail host has no route but `GET`) and does what the scope cannot: it keeps the server from talking to any other host.
 
+## Create your Google client (once, about five minutes)
+
+Every program that reads Gmail needs an OAuth client registered with Google. This project ships none: a shared client for the public would need Google's verification, because `gmail.readonly` is a restricted scope, and a secret built into the code could be copied by anyone ([ADR 0006](docs/decisions/0006-credentials-in-os-credential-store.md)). So you create your own, free, in your own Google Cloud project, and only you use it. No billing account is needed.
+
+**Recommended: Personal mode.** A Personal mode client works only for the Google account that creates it. Google requires no app verification for it, shows no "unverified app" warning, and does not expire the sign-in after 7 days ([Google Cloud help: Audience](https://support.google.com/cloud/answer/15549945)). Sign in to the Google Cloud console with the Gmail account you want to read, then:
+
+1. Open [Personal mode setup for a Desktop app](https://console.cloud.google.com/auth/overview/personal?clientType=desktop).
+2. Under **Select Project**, click **Create a new project** and give it any name, for example `gmail-mcp`.
+3. Keep **Application type** at **Desktop app**, and enter a **Name** for the client, for example `gmail-mcp`. A "Web application" client does not work: `gmail-mcp auth` refuses it.
+4. Read the Google API Services User Data Policy, tick that you agree, and click **Continue**.
+5. Download the client's JSON file. If the page shows only the client ID and secret, open [Clients](https://console.cloud.google.com/auth/clients), click the client, and use **Download JSON**. The file is named `client_secret_` plus the client ID and lands in your Downloads folder.
+6. Turn on the Gmail API in that project: open [Enable the Gmail API](https://console.cloud.google.com/apis/enableflow;apiid=gmail.googleapis.com), check that your new project is selected at the top, and click **Enable**. If it says the API is already enabled, you are done.
+
+Keep the JSON file until the sign-in below, then delete it. It holds the client secret; `gmail-mcp auth` copies it into the Keychain.
+
+<details>
+<summary>If Personal mode is not offered to you (for example a work account whose admin blocks it)</summary>
+
+This is Google's classic setup. Its drawback: while the app is in "Testing", Google ends the sign-in after 7 days, so you run `gmail-mcp auth` again each week ([Google: refresh token expiration](https://developers.google.com/identity/protocols/oauth2#expiration)).
+
+1. [Create a project](https://console.cloud.google.com/projectcreate) and [enable the Gmail API](https://console.cloud.google.com/apis/enableflow;apiid=gmail.googleapis.com) in it.
+2. Open [Google Auth Platform, Branding](https://console.cloud.google.com/auth/branding) and click **Get Started**. Enter an app name and your email as the support email, choose **External** as the audience (or **Internal** if your work account offers it), enter your email as the contact, agree to the policy, and click **Create**.
+3. With **External**: open [Audience](https://console.cloud.google.com/auth/audience), and under **Test users** add the Gmail address you want to read. Without this, Google never finishes the sign-in and `gmail-mcp auth` times out.
+4. Open [Clients](https://console.cloud.google.com/auth/clients), click **Create Client**, choose **Desktop app**, enter a name, click **Create**, and download the JSON.
+
+</details>
+
 ## Installation (macOS, release binary)
 
-You need a Google Cloud OAuth client of type "Desktop app" in a project with the Gmail API enabled, with your Google account as a test user. Detailed Google Cloud steps are still to come.
+You need the client JSON file from [Create your Google client](#create-your-google-client-once-about-five-minutes).
 
 1. Install the latest release with one command:
 
@@ -51,7 +78,7 @@ You need a Google Cloud OAuth client of type "Desktop app" in a project with the
 
    What it checks: the SHA-256 checksum proves that the file arrived intact. If the [GitHub CLI](https://cli.github.com/) is installed, it also checks GitHub's build attestation, which proves that this repository's release workflow built the file. Without `gh` only the checksum runs, and the checksum comes from the same release as the file, so it cannot tell you who built it. The binary is not notarized; the script clears the download flag that would make macOS block it. To build from source instead, see the [quick start](#quick-start-macos-from-source).
 
-2. Sign in once, with the client secret JSON you downloaded from Google Cloud. Open the address it prints, approve read-only access, and wait until it says you are signed in. Then delete the JSON file and empty the Trash.
+2. Sign in once, with the client JSON file from [Create your Google client](#create-your-google-client-once-about-five-minutes). Open the address it prints, approve read-only access, and wait until it says you are signed in. Then delete the JSON file and empty the Trash.
 
    ```bash
    ~/.local/bin/gmail-mcp auth --credentials ~/Downloads/client_secret_*.json
@@ -77,7 +104,7 @@ You need a Google Cloud OAuth client of type "Desktop app" in a project with the
 
 ## Quick start (macOS, from source)
 
-You need Rust (through `rustup`), and a Google Cloud OAuth client of type "Desktop app" in a project with the Gmail API enabled, with your Google account as a test user. Detailed Google Cloud steps come with the first release.
+You need Rust (through `rustup`), and the client JSON file from [Create your Google client](#create-your-google-client-once-about-five-minutes).
 
 1. Build, from the repository root:
 
@@ -135,7 +162,7 @@ And the limits that stay:
 - To remove the stored credentials, delete the item named `gmail-mcp` (account `oauth-credentials`) in Keychain Access, or run `security delete-generic-password -s gmail-mcp -a oauth-credentials`, and remove this app's access in your Google account.
 - While `gmail-mcp auth` runs, a listener on `127.0.0.1` waits for Google's redirect for up to five minutes. Other programs on your machine can connect to it, but cannot complete the sign-in or end it early without the one-time `state` of that sign-in; one that floods the port can make it time out, and you run it again. The program prints the consent address and you open it yourself; it starts no browser.
 - A locally built binary is ad-hoc signed, so macOS may ask for Keychain access again after a rebuild.
-- An OAuth app in "Testing" mode has refresh tokens that expire after 7 days. Publishing the consent screen as "In production" (unverified, single user) avoids that, at the cost of Google's unverified-app warning screen and a 100-user cap.
+- With the classic setup, an OAuth app in "Testing" mode has refresh tokens that expire after 7 days. A Personal mode client avoids that (see [Create your Google client](#create-your-google-client-once-about-five-minutes)); so does publishing the classic app "In production", at the cost of Google's unverified-app warning and a 100-user cap.
 - **Platforms:** secret storage is implemented for macOS only (the Keychain). Linux and Windows are TODO: until a secure store exists there, the server starts and lists its tools, but every tool call fails closed with an error, and it never falls back to a file.
 
 ## Development
