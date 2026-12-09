@@ -91,6 +91,7 @@ How it was checked: fmt, clippy `--all-targets`, rustdoc and the full suite, the
 
 - **No budget limits.** The maintainer dropped the model-spend and tool-call budgets of 2026-11-25, and the roadmap no longer has them. The chunks, the stop gates inside them and the fixed decisions for the beta stay.
 - **base64 follows `ureq`.** Dependabot's bump to 0.23.1 (#8) was merged although chunk 1 had pinned the version `oauth2` uses. Both versions were already in the tree (0.22.1 through `oauth2`, 0.23.1 through `ureq`), so the bump adds no crate, and 0.23 is the version the tree converges on once `oauth2` moves.
+- **A session installs the pinned toolchain.** When `rust-toolchain.toml` names a toolchain the Mac lacks, the session installs it rather than working around it. Other tools (`cargo-deny`, `zizmor`, the MSRV toolchain) are still not installed.
 
 ## Pitfalls met so far
 
@@ -125,7 +126,7 @@ Tooling:
 
 - The 1.89 toolchain, `cargo-deny` and `zizmor` are not installed on the maintainer's machine. Reading pull requests and CI goes through the `gh` CLI.
 - After `cargo fmt` or a script has touched a file, re-read it before editing: the editing tools refuse a file that changed since it was read.
-- After a Dependabot toolchain bump, the new pin may not be installed yet, and rustup would download it on the first `cargo` call. On 2026-12-09 (1.100.1, #6) the local checks ran with `RUSTUP_TOOLCHAIN=1.100.0`, which also overrides the pin for nested `cargo` calls, and CI ran the pinned version.
+- After a Dependabot toolchain bump, the new pin may not be installed yet: run `rustup toolchain install` in the repository root. Do not override the pin instead. On 2026-12-09 an exported `RUSTUP_TOOLCHAIN=1.100.0` stayed set for the session's later shell commands and kept the old toolchain active after 1.100.1 was installed.
 
 Process:
 
