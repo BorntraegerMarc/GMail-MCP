@@ -21,16 +21,18 @@ publish = false
 
 [dependencies]
 # Decodes the base64url bodies of Gmail messages (src/gmail.rs). Already in the tree twice: 0.22
-# through `oauth2` (the version pinned here) and 0.23 through `ureq`, so it adds no crate.
+# through `oauth2` and 0.23 through `ureq` (the version pinned here), so it adds no crate.
 # docs/decisions/0004-dependency-policy-and-libraries.md
 base64 = { version = "=0.23.1", default-features = false, features = ["std"] }
 # PKCE, the consent URL and the code exchange (src/auth.rs), and the random token type behind
 # the delimiter nonce in src/text.rs. No HTTP-client feature: all traffic goes through the
 # egress guard in src/http.rs, through the library's `SyncHttpClient` trait (`auth::Guarded`).
 oauth2 = { version = "=5.0.0", default-features = false }
-# Reads Google's client secret file and encodes the credential-store record. Already in the
-# tree through `oauth2`, so it adds no crate. Used on `serde_json::Value` only: no derive macros.
-serde_json = { version = "=1.0.154", default-features = false, features = ["std"] }
+# Reads Google's client secret file, encodes the credential-store record and parses Gmail's
+# answers (src/gmail.rs). Already in the tree through `oauth2`, so it adds no crate. Used on
+# `serde_json::Value` only: no derive macros. Not below 1.0.157, which fixes RUSTSEC-2026-0649,
+# -0650 (a stack overflow while parsing untrusted JSON) and -0659.
+serde_json = { version = "=1.0.157", default-features = false, features = ["std"] }
 # Blocking HTTPS client behind the egress guard (src/http.rs); TLS through rustls.
 ureq = { version = "=3.5.2", default-features = false, features = ["rustls"] }
 
