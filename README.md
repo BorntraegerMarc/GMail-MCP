@@ -6,7 +6,7 @@
 **A secure, minimal Gmail MCP server in Rust for personal Gmail accounts, while Google's official one is gated.**
 Search and read your mail from Claude, and nothing else: no send, no drafts, no delete, no settings, no telemetry. Credentials stay in your operating system's credential store (the macOS Keychain today).
 
-> **Status: beta.** The sign-in (`gmail-mcp auth`) and the MCP server with its four read tools (`gmail-mcp serve`) work, macOS only, built from source. It is usable, not finished: see the beta limits below. Progress is in [CHANGELOG.md](CHANGELOG.md) and what comes next in [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: beta.** The sign-in (`gmail-mcp auth`) and the MCP server with its four read tools (`gmail-mcp serve`) work, macOS only, as a release binary or built from source. It is usable, not finished: see the beta limits below. Progress is in [CHANGELOG.md](CHANGELOG.md) and what comes next in [docs/ROADMAP.md](docs/ROADMAP.md).
 >
 > **Unofficial.** Not affiliated with, endorsed by, or sponsored by Google or Anthropic. "Gmail" is a trademark of Google LLC.
 
@@ -36,6 +36,47 @@ The server does not compose mail. To answer an email, ask Claude for a suggested
 ### One permission, enforced by Google
 
 `gmail-mcp auth` requests only `gmail.readonly`, and refuses to store a grant that holds any other scope. With that scope Google refuses every write, whatever this code does: the server cannot send, draft, change or delete mail. Inside the process, the egress guard says the same thing a second time (the Gmail host has no route but `GET`) and does what the scope cannot: it keeps the server from talking to any other host.
+
+## Installation (macOS, release binary)
+
+You need a Google Cloud OAuth client of type "Desktop app" in a project with the Gmail API enabled, with your Google account as a test user. Detailed Google Cloud steps are still to come.
+
+1. Download, verify and unpack the latest release. The checksum and the build attestation (needs the [GitHub CLI](https://cli.github.com/)) must both pass before you run anything:
+
+   ```bash
+   mkdir -p ~/.local/share/gmail-mcp && cd ~/.local/share/gmail-mcp
+   gh release download --repo BorntraegerMarc/GMail-MCP --clobber --pattern 'gmail-mcp-*-macos-universal.tar.gz' --pattern SHA256SUMS
+   shasum -a 256 -c SHA256SUMS
+   gh attestation verify gmail-mcp-*-macos-universal.tar.gz --repo BorntraegerMarc/GMail-MCP
+   tar -xzf gmail-mcp-*-macos-universal.tar.gz gmail-mcp
+   xattr -d com.apple.quarantine gmail-mcp 2>/dev/null; pwd
+   ```
+
+   The binary is not notarized. The `xattr` line clears the download flag that would make macOS block it. If you build from source instead, skip to the [quick start](#quick-start-macos-from-source).
+
+2. Sign in once, with the client secret JSON you downloaded from Google Cloud. Open the address it prints, approve read-only access, and wait until it says you are signed in. Then delete the JSON file and empty the Trash.
+
+   ```bash
+   ~/.local/share/gmail-mcp/gmail-mcp auth --credentials ~/Downloads/client_secret_*.json
+   ```
+
+3. Add the server to your client.
+
+   Claude Code:
+
+   ```bash
+   claude mcp add --scope user gmail -- ~/.local/share/gmail-mcp/gmail-mcp serve
+   ```
+
+   Claude Desktop: add this entry to the `mcpServers` of its configuration file (Settings, Developer, Edit Config), with your home folder in place of `/Users/you`, then restart the app. The command in the quick start below prints the block with the right path.
+
+   ```json
+   { "mcpServers": { "gmail": { "command": "/Users/you/.local/share/gmail-mcp/gmail-mcp", "args": ["serve"] } } }
+   ```
+
+   Then ask Claude to list your Gmail labels.
+
+**Updating.** There is no automatic update, on purpose: a server that can read your mail should only change when you decide. To update, repeat step 1 in the same folder, and read the [CHANGELOG](CHANGELOG.md) first. macOS may ask for Keychain access again after an update. **Removing.** Run `claude mcp remove gmail`, delete `~/.local/share/gmail-mcp`, and delete the Keychain item (see "Honest limits").
 
 ## Quick start (macOS, from source)
 

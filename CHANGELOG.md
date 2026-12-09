@@ -6,6 +6,10 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- README: an installation guide for the release binary (checksum and attestation check, Claude Code and Claude Desktop setup, updating and removing).
+
 ## [0.1.0] - 2026-12-09
 
 ### Added
