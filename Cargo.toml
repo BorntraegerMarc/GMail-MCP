@@ -44,7 +44,7 @@ serde_json = { version = "=1.0.157", default-features = false, features = ["std"
 # `rmcp` enables the rest it needs. docs/decisions/0008-blocking-http-client.md
 tokio = { version = "=1.54.1", default-features = false, features = ["rt"] }
 # Blocking HTTPS client behind the egress guard (src/http.rs); TLS through rustls.
-ureq = { version = "=3.5.2", default-features = false, features = ["rustls"] }
+ureq = { version = "=3.6.0", default-features = false, features = ["rustls"] }
 
 # The macOS Keychain store (src/store/keychain.rs), used directly instead of `keyring`
 # (docs/decisions/0006-credentials-in-os-credential-store.md). Other platforms compile a
